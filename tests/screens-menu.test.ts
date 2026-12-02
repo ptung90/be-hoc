@@ -38,11 +38,20 @@ test("back from a menu goes one level up", () => {
   expect(routes).toEqual([{ name: "grades", childId: k }]);
 });
 
-test("children screen lists children and opens their grades", () => {
+test("children screen lists children and opens their pet's home", () => {
   const { deps, routes } = testDeps();
   const k = deps.store.addChild("Bin", "🐯").id;
   const root = document.createElement("div");
   renderChildren(root, deps);
   byText(root, "Bin")!.click();
-  expect(routes).toEqual([{ name: "grades", childId: k }]);
+  expect(routes).toEqual([{ name: "home", childId: k }]);
+});
+
+test("back from the grades goes to the pet's home", () => {
+  const { deps, routes } = testDeps();
+  const k = deps.store.addChild("Bin", "🐯").id;
+  const root = document.createElement("div");
+  renderMenu(root, deps, { name: "grades", childId: k });
+  (root.querySelector(".back") as HTMLButtonElement).click();
+  expect(routes).toEqual([{ name: "home", childId: k }]);
 });

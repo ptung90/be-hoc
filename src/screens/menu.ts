@@ -17,7 +17,7 @@ export function renderMenu(root: HTMLElement, deps: Deps, r: MenuRoute) {
   if (r.name === "grades") {
     title = "Chọn lớp";
     say = GRADE_SAY;
-    back = { name: "children" };
+    back = { name: "home", childId };
     items = CURRICULUM.map((g) => ({ icon: "🎒", title: g.title, go: { name: "subjects", childId, gradeId: g.id } }));
   } else if (r.name === "subjects") {
     const grade = findGrade(r.gradeId)!;

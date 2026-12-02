@@ -2,6 +2,7 @@ import type { Route } from "./router";
 import type { Child, Store } from "./store";
 import type { Speech } from "./speech";
 import { SOUND_ON } from "./voice/phrases";
+import { formatMoney, total } from "./money/notes";
 
 /** Everything a screen needs; tests swap in fakes (clock, waits, randomness, touch-only device). */
 export type Deps = {
@@ -13,6 +14,8 @@ export type Deps = {
   rng(): number;
   /** True on touch-only devices (no mouse, usually no keyboard), e.g. iPad. */
   coarse(): boolean;
+  /** Today's local date "YYYY-MM-DD" (meals reset each day); read it when it is needed, the day can change. */
+  today(): string;
 };
 /** A screen renders into root and may return a cleanup function. */
 export type Cleanup = (() => void) | void;
@@ -77,7 +80,20 @@ export function whoBadge(deps: Deps, childId: string): HTMLElement {
   );
 }
 
-/** Right side of the top bar: optional extras, the sound toggle, and who is learning when known. */
+/** The child's money, shown in the top bar of their screens. */
+export function walletChip(deps: Deps, childId: string): HTMLElement {
+  const money = formatMoney(total(deps.store.wallet(childId)));
+  return el("span", { class: "wallet-chip", ariaLabel: `Ví: ${money}` }, "👛 ", el("b", {}, money));
+}
+
+/** Right side of the top bar: optional extras, the wallet and who is learning when known, the sound toggle. */
 export function rightSide(deps: Deps, childId?: string, ...extra: Node[]): HTMLElement {
-  return el("div", { class: "bar-right" }, ...extra, soundToggle(deps), childId ? whoBadge(deps, childId) : null);
+  return el(
+    "div",
+    { class: "bar-right" },
+    ...extra,
+    childId ? walletChip(deps, childId) : null,
+    soundToggle(deps),
+    childId ? whoBadge(deps, childId) : null,
+  );
 }

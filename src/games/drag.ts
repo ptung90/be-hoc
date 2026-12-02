@@ -15,6 +15,14 @@ export function makeDraggable(
   item.classList.add("draggable");
   /** Where the drag began and which finger (or mouse) is doing it; other pointers are ignored. */
   let start: { x: number; y: number; id: number } | null = null;
+  /** The pointer moved far enough to be a drag: the click that follows the release is not a tap. */
+  let moved = false;
+  const swallowClick = (e: Event) => {
+    if (!moved) return;
+    moved = false;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  };
   const mine = (e: PointerEvent) => start !== null && e.pointerId === start.id;
 
   const targetAt = (x: number, y: number) => targets().find((t) => inside(t.getBoundingClientRect(), x, y)) ?? null;
@@ -24,6 +32,7 @@ export function makeDraggable(
 
   const move = (e: PointerEvent) => {
     if (!start || !mine(e)) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) moved = true;
     item.style.transform = `translate(${e.clientX - start.x}px, ${e.clientY - start.y}px)`;
     markOver(targetAt(e.clientX, e.clientY));
   };
@@ -47,6 +56,7 @@ export function makeDraggable(
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || start || e.isPrimary === false) return;
     e.preventDefault();
+    moved = false;
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     item.classList.add("dragging");
     window.addEventListener("pointermove", move);
@@ -55,8 +65,10 @@ export function makeDraggable(
   };
 
   item.addEventListener("pointerdown", down);
+  item.addEventListener("click", swallowClick, { capture: true });
   return () => {
     item.removeEventListener("pointerdown", down);
+    item.removeEventListener("click", swallowClick, { capture: true });
     end(null);
   };
 }

@@ -70,3 +70,18 @@ test("only the finger that started the drag moves or drops the item", () => {
   window.dispatchEvent(pe("pointerup", 1, 60, 60));
   expect(drops).toEqual([target]);
 });
+
+test("a real drag does not also count as a click, a tap still does", () => {
+  const { item } = setup();
+  let clicks = 0;
+  item.addEventListener("click", () => clicks++);
+  item.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 500, clientY: 500, button: 0 }));
+  window.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, clientX: 540, clientY: 500 }));
+  window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 540, clientY: 500 }));
+  item.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(clicks).toBe(0);
+  item.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 500, clientY: 500, button: 0 }));
+  window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 501, clientY: 500 }));
+  item.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(clicks).toBe(1);
+});

@@ -7,6 +7,9 @@ import { renderChildren } from "./screens/children";
 import { renderMenu } from "./screens/menu";
 import { renderLesson } from "./screens/lesson";
 import { renderPlay } from "./screens/play";
+import { renderHome } from "./screens/home";
+import { dayKey } from "./pet/pet";
+import { el, header } from "./ui";
 
 const root = document.getElementById("app")!;
 const store = defaultStore();
@@ -23,6 +26,7 @@ const deps: Deps = {
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   rng: Math.random,
   coarse: () => window.matchMedia?.("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches,
+  today: () => dayKey(new Date()),
 };
 
 // Browsers only allow sound after a user gesture.
@@ -48,6 +52,12 @@ function render() {
     case "lessons": return renderMenu(root, deps, r);
     case "lesson": return renderLesson(root, deps, r);
     case "play": cleanup = renderPlay(root, deps, r); return;
+    case "home": cleanup = renderHome(root, deps, r); return;
+    case "shop":
+    case "parent":
+    case "join":
+      root.replaceChildren(header("Sắp có", () => deps.navigate({ name: "children" })), el("main", { class: "page" }));
+      return;
   }
 }
 

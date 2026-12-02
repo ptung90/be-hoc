@@ -9,6 +9,10 @@ const routes: Route[] = [
   { name: "lessons", childId: "k1", gradeId: "lop1", subjectId: "toan" },
   { name: "lesson", childId: "k1", gradeId: "lop1", subjectId: "toan", lessonId: "cong10" },
   { name: "play", childId: "k1", gradeId: "lop1", subjectId: "toan", lessonId: "cong10", gameId: "go-dap-an" },
+  { name: "home", childId: "k1" },
+  { name: "shop", childId: "k1" },
+  { name: "parent" },
+  { name: "join", code: "ABCDEFGHJKLM" },
 ];
 
 test.each(routes)("round-trips %o", (r) => {
@@ -19,6 +23,19 @@ test("hash shapes", () => {
   expect(toHash(routes[0])).toBe("#/");
   expect(toHash(routes[1])).toBe("#/c/a%20b");
   expect(toHash(routes[5])).toBe("#/c/k1/lop1/toan/cong10/go-dap-an");
+  expect(toHash({ name: "home", childId: "k1" })).toBe("#/nha/k1");
+  expect(toHash({ name: "shop", childId: "k1" })).toBe("#/cho/k1");
+  expect(toHash({ name: "parent" })).toBe("#/bo-me");
+  expect(toHash({ name: "join", code: "ABCD" })).toBe("#/gia-dinh/ABCD");
+});
+
+test("home and shop of an unknown child go to the children screen", () => {
+  const st = createStore(new MemStorage());
+  const k = st.addChild("Bin", "🐯").id;
+  expect(resolveRoute({ name: "home", childId: k }, st)).toEqual({ name: "home", childId: k });
+  expect(resolveRoute({ name: "home", childId: "ghost" }, st)).toEqual({ name: "children" });
+  expect(resolveRoute({ name: "shop", childId: "ghost" }, st)).toEqual({ name: "children" });
+  expect(resolveRoute({ name: "join", code: "X" }, st)).toEqual({ name: "join", code: "X" });
 });
 
 test("bad hashes go to the children screen", () => {

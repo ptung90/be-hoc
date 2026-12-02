@@ -285,3 +285,59 @@ kbd {
 @keyframes egg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
 .note { display: inline-block; width: 72px; height: 34px; flex: none; line-height: 0; }
 .note .note-svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 0 #0002); }
+
+/* ---------- Wallet chip ---------- */
+.wallet-chip {
+  align-self: center; display: inline-flex; align-items: center; gap: 2px; padding: 6px 12px; border-radius: 999px;
+  background: #fff; box-shadow: var(--shadow); font-size: 18px; white-space: nowrap;
+}
+.pill-blue { background: #4fa3e0; color: #fff; }
+
+/* ---------- Pet home ---------- */
+#app:has(.home) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.home { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; }
+.yard {
+  position: relative; flex: 1; min-height: 180px; border-radius: var(--radius); overflow: hidden;
+  background: linear-gradient(#cdeeff 0 64%, #a7d98a 64%); display: flex; align-items: flex-end; justify-content: center; padding: 0 12px 6px;
+}
+.yard::before { content: "☀️"; position: absolute; top: 10px; right: 18px; font-size: 40px; }
+.yard::after { content: "🏡"; position: absolute; left: 18px; bottom: 26%; font-size: clamp(40px, 7vh, 64px); }
+.yard-side { position: absolute; left: 12%; right: 12%; bottom: 6px; display: flex; justify-content: space-between; pointer-events: none; }
+.yard-side .pet { pointer-events: auto; }
+.pet { display: flex; flex-direction: column; align-items: center; background: none; }
+.pet.main { height: 92%; max-height: 340px; aspect-ratio: 1 / 1.08; max-width: 60%; z-index: 1; }
+.pet.main .pet-svg, .pet.main .egg-svg { flex: 1; min-height: 0; }
+.pet.side { width: clamp(80px, 16vh, 130px); height: clamp(90px, 18vh, 150px); cursor: pointer; border-radius: 18px; }
+.pet.side:hover { background: #ffffff55; }
+.pet-name { font-weight: 800; font-size: 20px; background: #fffc; border-radius: 999px; padding: 0 12px; margin-top: -4px; }
+.pet.main.drop-over { outline: 5px dashed var(--accent); outline-offset: -5px; border-radius: 30px; }
+.celebrate { animation: yard-party 1.2s ease-out; }
+.celebrate::before { content: "🎉"; animation: party-pop 1.2s ease-out; }
+@keyframes yard-party { 0% { box-shadow: inset 0 0 0 0 #ffd23f; } 30% { box-shadow: inset 0 0 0 14px #ffd23f; } 100% { box-shadow: inset 0 0 0 0 #ffd23f00; } }
+@keyframes party-pop { 0% { transform: scale(0.4); } 50% { transform: scale(1.6) rotate(-10deg); } 100% { transform: scale(1); } }
+
+.picker { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 16px; text-align: center; }
+.picker-title { font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+.eggs { display: flex; justify-content: center; gap: 22px; }
+.egg-pick { width: clamp(80px, 13vh, 110px); height: clamp(100px, 16vh, 136px); padding: 6px; border-radius: 22px; background: #fff8ec; }
+.egg-pick:hover { background: #ffe9d6; transform: rotate(-4deg); }
+.names { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.name-pick { padding: 8px 22px; border-radius: 999px; background: #fff3e6; box-shadow: var(--shadow); font-size: 24px; font-weight: 800; }
+.name-pick:hover { background: var(--accent); color: #fff; }
+
+.meals { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; justify-content: center; }
+.meal { display: inline-grid; place-items: center; width: 34px; height: 34px; font-size: 24px; border-radius: 50%; border: 3px dashed #d9c7a6; }
+.meal.full { border: none; }
+.grow { display: grid; gap: 4px; font-size: 18px; font-weight: 700; text-align: center; }
+.bar-track { height: 14px; background: #f1e4cf; border-radius: 7px; overflow: hidden; }
+.bar-track i { display: block; height: 100%; background: linear-gradient(90deg, #7cc96b, #4fae4a); border-radius: 7px; transition: width 0.6s; }
+.food-tray { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #f3e3c8; border-radius: 18px; padding: 8px 14px; min-height: 64px; }
+.food-tray-icon { font-size: 34px; }
+.food { display: inline-flex; align-items: center; gap: 2px; font-size: 40px; padding: 2px 10px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); touch-action: none; }
+.food small { font-size: 16px; font-weight: 800; color: var(--muted); }
+.food.dragging { z-index: 10; position: relative; }
+.food-hint, .food-empty { color: var(--muted); font-size: 17px; font-weight: 700; }
+.home-actions { display: flex; gap: 14px; justify-content: center; }
+.home-actions .pill-big { flex: 1; max-width: 360px; }
+@media (max-height: 700px) { .home-actions .pill-big { padding: 10px 20px; font-size: 22px; } }
+.home-note { text-align: center; font-size: 22px; font-weight: 800; background: #fff; border-radius: 18px; padding: 8px 14px; box-shadow: var(--shadow); }

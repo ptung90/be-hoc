@@ -12,7 +12,7 @@ export function renderChildren(root: HTMLElement, deps: Deps) {
         { class: "kid-wrap" },
         el(
           "button",
-          { class: "kid", onclick: () => deps.navigate({ name: "grades", childId: k.id }) },
+          { class: "kid", onclick: () => deps.navigate({ name: "home", childId: k.id }) },
           el("span", { class: "kid-avatar" }, k.avatar),
           el("span", { class: "kid-name" }, k.name),
         ),
