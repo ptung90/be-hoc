@@ -4,6 +4,7 @@ import { clampNotes, DENOMS, NO_NOTES, type Notes } from "./money/notes";
 import { FOODS, findFood, type FoodId, type Species } from "./pet/config";
 import { growthPoints, type Pet } from "./pet/pet";
 import { applyOps, emptyDoc, type ChildDoc, type Op } from "./sync/ops";
+import type { Remote } from "./sync/remote";
 
 export type Child = { id: string; name: string; avatar: string };
 
@@ -43,6 +44,10 @@ export type Store = {
   subscribe(fn: () => void): () => void;
   /** Deep copies of every child document, deleted ones included (for sync). */
   docs(): ChildDoc[];
+  /** Keeps this device in sync with the family: later changes are also sent, and the family's copy replaces this one when it changes. */
+  attach(remote: Remote): void;
+  /** Replaces every child with these documents (joining a family). */
+  replaceAll(docs: ChildDoc[]): void;
 };
 
 type Data = { children: Record<string, ChildDoc>; settings: { sound?: boolean } };
@@ -55,6 +60,9 @@ const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !
 const obj = <T>(x: unknown): T => (isObj(x) ? x : {}) as T;
 const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/** JSON with sorted keys, to compare documents whatever order their fields came in. */
+const stable = (v: unknown): string =>
+  isObj(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(",")}}` : JSON.stringify(v) ?? "null";
 
 /** A child document read from storage or the cloud, with every map present. */
 export function cleanDoc(id: string, raw: unknown): ChildDoc | null {
@@ -110,6 +118,8 @@ function load(storage: Storage | null): Data {
 export function createStore(storage: Storage | null): Store {
   const data = load(storage);
   const listeners = new Set<() => void>();
+  let remote: Remote | null = null;
+  let unsubscribe: (() => void) | null = null;
 
   const save = () => {
     try {
@@ -122,12 +132,21 @@ export function createStore(storage: Storage | null): Store {
     const d = data.children[id];
     return d && d.deleted === undefined ? d : undefined;
   };
-  /** Every change goes through here: applied locally and saved. */
+  /** Every change goes through here: applied locally, saved, and sent to the family when there is one. */
   const commit = (childId: string, ops: Op[]) => {
     const d = data.children[childId];
     if (!d || ops.length === 0) return;
     applyOps(d, ops);
     save();
+    remote?.apply(childId, ops);
+  };
+  const toChildren = (docs: ChildDoc[]): Record<string, ChildDoc> => {
+    const out: Record<string, ChildDoc> = {};
+    for (const raw of docs) {
+      const d = isObj(raw) && typeof raw.id === "string" ? cleanDoc(raw.id, raw) : null;
+      if (d) out[d.id] = d;
+    }
+    return out;
   };
   const notesOps = (notes: Notes, sign: 1 | -1): Op[] =>
     DENOMS.filter((d) => notes[d] !== 0).map((d) => ({ kind: "inc", path: ["wallet", String(d)], by: sign * notes[d] }));
@@ -228,6 +247,22 @@ export function createStore(storage: Storage | null): Store {
       return () => void listeners.delete(fn);
     },
     docs: () => Object.values(data.children).map(clone),
+    attach(r) {
+      unsubscribe?.();
+      remote = r;
+      unsubscribe = r.subscribe((docs) => {
+        const next = toChildren(docs);
+        // This device's own writes come back too; only news from elsewhere wakes the listeners.
+        if (stable(next) === stable(data.children)) return;
+        data.children = next;
+        save();
+        for (const fn of listeners) fn();
+      });
+    },
+    replaceAll(docs) {
+      data.children = toChildren(docs);
+      save();
+    },
   };
   return store;
 }
