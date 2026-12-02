@@ -164,3 +164,21 @@ test("mergePlan takes pets from this device only when the family child has none"
   fam.pets.p9 = { ...local.pets.p1, id: "p9" };
   expect(mergePlan([local], [fam]).uploads[0].ops.some((o) => o.path[0] === "pets")).toBe(false);
 });
+
+test("changes made while the family is still connecting are sent once it connects", async () => {
+  const backend = createMemBackend();
+  const a = createStore(new MemStorage());
+  const bin = a.addChild("Bin", "🐯").id;
+  const code = await createFamily(a, new MemStorage(), backend.factory("A"), mulberry32(1));
+  // Device B was in the family already and boots: the store is used before the remote is ready.
+  const sb = new MemStorage();
+  const b0 = createStore(sb);
+  await joinFamily(b0, sb, backend.factory("B"), code);
+  const b = createStore(sb);
+  b.awaitRemote();
+  b.earn(bin, fewestNotes(4000));
+  b.attach(await backend.factory("B")(code));
+  await flush();
+  expect(walletTotal(a, bin)).toBe(4000);
+  expect(walletTotal(b, bin)).toBe(4000);
+});

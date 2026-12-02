@@ -1,4 +1,5 @@
 import type { Route } from "./router";
+import type { RemoteFactory } from "./sync/remote";
 import type { Child, Store } from "./store";
 import type { Speech } from "./speech";
 import { SOUND_ON } from "./voice/phrases";
@@ -16,6 +17,8 @@ export type Deps = {
   coarse(): boolean;
   /** Today's local date "YYYY-MM-DD" (meals reset each day); read it when it is needed, the day can change. */
   today(): string;
+  /** Family sync: `factory` is null when Firebase is not set up; `storage` keeps the family code. */
+  family: { factory: RemoteFactory | null; storage: Storage | null };
 };
 /** A screen renders into root and may return a cleanup function. */
 export type Cleanup = (() => void) | void;

@@ -9,7 +9,7 @@ export const AVATARS = [
   "🚀", "⚽", "🎸", "🌈", "⭐", "🍓", "🍉", "🤖",
 ];
 
-/** Full-screen sheet to pick an avatar, fix the name, or remove the child. */
+/** Full-screen sheet to pick an avatar or fix the name (removing a child is in the parent area). */
 export function openEditPerson(deps: Deps, child: Child, onDone: () => void, opts: { isNew?: boolean } = {}): void {
   let avatar = child.avatar;
   const preview = el("span", { class: "edit-preview" }, avatar);
@@ -43,11 +43,6 @@ export function openEditPerson(deps: Deps, child: Child, onDone: () => void, opt
     deps.store.updateChild(child.id, { avatar, name: name.value.trim() || child.name });
     close();
   };
-  const remove = () => {
-    if (!window.confirm(`Xoá ${child.name} và mọi tiến độ của bé?`)) return;
-    deps.store.removeChild(child.id);
-    close();
-  };
 
   const overlay = el(
     "div",
@@ -61,7 +56,6 @@ export function openEditPerson(deps: Deps, child: Child, onDone: () => void, opt
       el(
         "div",
         { class: "sheet-actions" },
-        opts.isNew ? null : el("button", { class: "pill pill-danger", onclick: remove }, "Xoá"),
         el("button", { class: "pill", onclick: close }, "Huỷ"),
         el("button", { class: "pill pill-main", onclick: save }, "Lưu"),
       ),

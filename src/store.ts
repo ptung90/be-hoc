@@ -48,6 +48,8 @@ export type Store = {
   attach(remote: Remote): void;
   /** Replaces every child with these documents (joining a family). */
   replaceAll(docs: ChildDoc[]): void;
+  /** This device is in a family that is still connecting: changes made until `attach` are kept and sent then. */
+  awaitRemote(): void;
 };
 
 type Data = { children: Record<string, ChildDoc>; settings: { sound?: boolean } };
@@ -120,6 +122,8 @@ export function createStore(storage: Storage | null): Store {
   const listeners = new Set<() => void>();
   let remote: Remote | null = null;
   let unsubscribe: (() => void) | null = null;
+  /** Changes waiting for the family to connect (see awaitRemote); null when not waiting. */
+  let unsent: { childId: string; ops: Op[] }[] | null = null;
 
   const save = () => {
     try {
@@ -138,7 +142,8 @@ export function createStore(storage: Storage | null): Store {
     if (!d || ops.length === 0) return;
     applyOps(d, ops);
     save();
-    remote?.apply(childId, ops);
+    if (remote) remote.apply(childId, ops);
+    else unsent?.push({ childId, ops });
   };
   const toChildren = (docs: ChildDoc[]): Record<string, ChildDoc> => {
     const out: Record<string, ChildDoc> = {};
@@ -250,6 +255,8 @@ export function createStore(storage: Storage | null): Store {
     attach(r) {
       unsubscribe?.();
       remote = r;
+      for (const u of unsent ?? []) r.apply(u.childId, u.ops);
+      unsent = null;
       unsubscribe = r.subscribe((docs) => {
         const next = toChildren(docs);
         // This device's own writes come back too; only news from elsewhere wakes the listeners.
@@ -263,16 +270,22 @@ export function createStore(storage: Storage | null): Store {
       data.children = toChildren(docs);
       save();
     },
+    awaitRemote() {
+      if (!remote) unsent ??= [];
+    },
   };
   return store;
 }
 
-export function defaultStore(): Store {
-  let storage: Storage | null = null;
+/** The browser's localStorage, or null when it is blocked. */
+export function browserStorage(): Storage | null {
   try {
-    storage = window.localStorage;
+    return window.localStorage;
   } catch {
-    storage = null;
+    return null;
   }
-  return createStore(storage);
+}
+
+export function defaultStore(): Store {
+  return createStore(browserStorage());
 }

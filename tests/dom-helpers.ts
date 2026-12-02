@@ -19,6 +19,7 @@ export function testDeps(over: Partial<Deps> = {}) {
     rng: mulberry32(42),
     coarse: () => false,
     today: () => day,
+    family: { factory: null, storage: new MemStorage() },
     ...over,
   };
   return { deps, routes, tick: (ms: number) => (t += ms), setDay: (d: string) => (day = d) };

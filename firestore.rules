@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /families/{code} {
+      allow get, create, update: if request.auth != null;
+      allow list, delete: if false;
+      match /children/{childId} {
+        allow read, write: if request.auth != null;
+      }
+    }
+  }
+}
