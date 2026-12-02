@@ -265,3 +265,23 @@ kbd {
 /* The play screen fills the window exactly: no page scroll on a laptop or an iPad. */
 #app:has(.play) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 #app:has(.play) .play { flex: 1; min-height: 0; width: 100%; padding-bottom: 12px; }
+
+/* ---------- Pets, eggs and banknotes ---------- */
+.pet-svg { display: block; width: 100%; height: 100%; overflow: visible; animation: pet-bob 1.8s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes pet-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+.pet-svg .eyes { animation: pet-blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pet-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.pet-svg[data-mood="sleep"] { animation: pet-breathe 3s ease-in-out infinite; }
+.pet-svg[data-mood="sleep"] .eyes { animation: none; }
+@keyframes pet-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+.pet-svg .zzz { animation: pet-zzz 2.4s ease-in-out infinite; }
+@keyframes pet-zzz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+.pet-svg[data-mood="eating"] .mouth { animation: pet-chew 0.32s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pet-chew { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.35); } }
+.pet-svg[data-mood="happy"] { animation: pet-jump 0.6s ease-in-out 3; }
+@keyframes pet-jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14%) rotate(-4deg); } 70% { transform: translateY(0) rotate(3deg); } }
+.egg-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.egg-svg.shake { animation: egg-shake 0.5s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes egg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+.note { display: inline-block; width: 72px; height: 34px; flex: none; line-height: 0; }
+.note .note-svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 0 #0002); }
