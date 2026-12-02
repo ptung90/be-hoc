@@ -213,3 +213,39 @@ kbd {
 .choice.right { background: var(--good); color: #fff; }
 .choice:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #ecdcc0; }
 @media (hover: hover) { .choice:hover:not(:disabled) { outline: 5px solid var(--accent); outline-offset: 3px; transform: scale(1.05); } }
+
+/* game 2: drag to the basket */
+.orchard { display: flex; align-items: flex-end; justify-content: center; gap: clamp(12px, 3vw, 32px); flex-wrap: wrap; }
+.tree {
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4px;
+  width: clamp(130px, 22vw, 210px); min-height: 120px; padding: 10px; border-radius: 50% 50% 24px 24px;
+  background: #d5f5e0; transition: opacity 0.2s;
+}
+.tree.empty { background: transparent; border: 3px dashed var(--line); }
+.tree.dim, .cards-row.dim { opacity: 0.35; }
+.basket {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  width: clamp(170px, 26vw, 250px); min-height: 150px; padding: 8px; border-radius: 24px;
+  border: 4px dashed var(--accent); background: #fff6ec;
+}
+.basket.drop-over { background: #ffe3d6; transform: scale(1.04); }
+.basket.full { border-style: solid; border-color: var(--good); }
+.basket-apples { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.basket-apples .apple { font-size: clamp(28px, 4vw, 40px); }
+.basket-icon { font-size: 56px; line-height: 1; }
+.draggable { cursor: grab; user-select: none; -webkit-user-select: none; }
+.dragging { cursor: grabbing; position: relative; z-index: 5; transition: none !important; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.25)); }
+.slot {
+  display: inline-grid; place-items: center; width: 1.6em; height: 1.3em; border-radius: 18px;
+  border: 5px dashed var(--accent); background: #fff; color: var(--muted);
+}
+.slot.drop-over { background: #ffe3d6; }
+.slot.right { border-style: solid; border-color: var(--good); color: var(--ink); background: #e4f8ec; }
+.slot.wrong { border-style: solid; color: var(--ink); }
+.cards-row { display: flex; gap: 16px; transition: opacity 0.2s; }
+.card-num {
+  display: grid; place-items: center; width: clamp(76px, 11vw, 100px); height: clamp(76px, 11vw, 100px); border-radius: 22px;
+  background: #fff6ec; box-shadow: var(--shadow); font-size: clamp(40px, 6vw, 54px); font-weight: 800;
+}
+.card-num.used { visibility: hidden; }
+@media (hover: hover) { .draggable:hover { outline: 4px solid var(--accent); outline-offset: 2px; border-radius: 14px; } }

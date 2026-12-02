@@ -1,0 +1,56 @@
+/** Is the point inside the box? */
+const inside = (r: DOMRect, x: number, y: number) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+
+/**
+ * Lets `item` be dragged with a mouse or a finger (Pointer Events). On release, `onDrop` gets the
+ * target under the pointer (or null); the item always slides back to its place afterwards, so an
+ * accepted drop must move the item in the DOM itself. Returns a function that stops dragging.
+ */
+export function makeDraggable(
+  item: HTMLElement,
+  targets: () => HTMLElement[],
+  onDrop: (target: HTMLElement | null) => boolean,
+): () => void {
+  item.style.touchAction = "none";
+  item.classList.add("draggable");
+  let start: { x: number; y: number } | null = null;
+
+  const targetAt = (x: number, y: number) => targets().find((t) => inside(t.getBoundingClientRect(), x, y)) ?? null;
+  const markOver = (over: HTMLElement | null) => {
+    for (const t of targets()) t.classList.toggle("drop-over", t === over);
+  };
+
+  const move = (e: PointerEvent) => {
+    if (!start) return;
+    item.style.transform = `translate(${e.clientX - start.x}px, ${e.clientY - start.y}px)`;
+    markOver(targetAt(e.clientX, e.clientY));
+  };
+  const end = (e: PointerEvent | null) => {
+    if (!start) return;
+    start = null;
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+    item.classList.remove("dragging");
+    markOver(null);
+    if (e) onDrop(targetAt(e.clientX, e.clientY));
+    item.style.transform = "";
+  };
+  const up = (e: PointerEvent) => end(e);
+  const cancel = () => end(null);
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 || start) return;
+    e.preventDefault();
+    start = { x: e.clientX, y: e.clientY };
+    item.classList.add("dragging");
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+  };
+
+  item.addEventListener("pointerdown", down);
+  return () => {
+    item.removeEventListener("pointerdown", down);
+    end(null);
+  };
+}
