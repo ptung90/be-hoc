@@ -51,6 +51,8 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
   let unmount: (() => void) | null = null;
   let firstQuestion = true;
   let praise = 0;
+  /** The "try again" reminder that is playing; the counting hint waits for it. */
+  let reminder: Promise<void> = Promise.resolve();
 
   const clockEl = el("span", { class: "clock", ariaLabel: "Thời gian" }, "0:00");
   const paintClock = () => {
@@ -88,7 +90,7 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
     if (left || locked || !item) return null;
     const outcome = round.answer(value);
     if (outcome === "retry") {
-      speech.speak(TRY_AGAIN);
+      reminder = speech.sayAll([TRY_AGAIN]);
       return outcome;
     }
     locked = true;
@@ -109,8 +111,9 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
     return outcome;
   };
 
-  /** Light the apples one by one while counting "Một. Hai. …" — stops when the question ends. */
+  /** Light the apples one by one while counting "Một. Hai. …" — after the "try again" reminder; stops when the question ends. */
   const countAloud = async (fact: Fact) => {
+    await reminder;
     const apples = [...area.querySelectorAll<HTMLElement>(".apple")];
     apples.forEach((a) => a.classList.remove("lit"));
     for (let i = 0; i < Math.min(fact.sum, apples.length); i++) {

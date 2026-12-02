@@ -97,3 +97,22 @@ test("the numpad is hidden on a computer", () => {
   expect(area.querySelector(".numpad")).toBeNull();
   expect(input.readOnly).toBe(false);
 });
+
+test("Enter on a focused button presses the button, not the answer", () => {
+  const { answers, type } = setup();
+  type("7");
+  const back = document.createElement("button");
+  document.body.append(back);
+  const ev = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  back.dispatchEvent(ev);
+  expect(answers).toEqual([]);
+  expect(ev.defaultPrevented).toBe(false);
+});
+
+test("digits typed while a button has focus still go into the box", () => {
+  const { input } = setup();
+  const speaker = document.createElement("button");
+  document.body.append(speaker);
+  speaker.dispatchEvent(new KeyboardEvent("keydown", { key: "8", bubbles: true, cancelable: true }));
+  expect(input.value).toBe("8");
+});

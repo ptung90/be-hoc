@@ -13,7 +13,9 @@ export function makeDraggable(
 ): () => void {
   item.style.touchAction = "none";
   item.classList.add("draggable");
-  let start: { x: number; y: number } | null = null;
+  /** Where the drag began and which finger (or mouse) is doing it; other pointers are ignored. */
+  let start: { x: number; y: number; id: number } | null = null;
+  const mine = (e: PointerEvent) => start !== null && e.pointerId === start.id;
 
   const targetAt = (x: number, y: number) => targets().find((t) => inside(t.getBoundingClientRect(), x, y)) ?? null;
   const markOver = (over: HTMLElement | null) => {
@@ -21,7 +23,7 @@ export function makeDraggable(
   };
 
   const move = (e: PointerEvent) => {
-    if (!start) return;
+    if (!start || !mine(e)) return;
     item.style.transform = `translate(${e.clientX - start.x}px, ${e.clientY - start.y}px)`;
     markOver(targetAt(e.clientX, e.clientY));
   };
@@ -36,12 +38,16 @@ export function makeDraggable(
     if (e) onDrop(targetAt(e.clientX, e.clientY));
     item.style.transform = "";
   };
-  const up = (e: PointerEvent) => end(e);
-  const cancel = () => end(null);
+  const up = (e: PointerEvent) => {
+    if (mine(e)) end(e);
+  };
+  const cancel = (e: PointerEvent) => {
+    if (mine(e)) end(null);
+  };
   const down = (e: PointerEvent) => {
-    if (e.button !== 0 || start) return;
+    if (e.button !== 0 || start || e.isPrimary === false) return;
     e.preventDefault();
-    start = { x: e.clientX, y: e.clientY };
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     item.classList.add("dragging");
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);

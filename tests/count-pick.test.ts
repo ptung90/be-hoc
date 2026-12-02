@@ -77,3 +77,30 @@ test("the play screen's counting hint lights every apple in turn", async () => {
   await flush(100);
   expect(area.querySelectorAll(".apple.lit")).toHaveLength(sum);
 });
+
+test("after a wrong click the gentle reminder plays before the counting starts", async () => {
+  const { TRY_AGAIN, countSay, clipId } = await import("../src/voice/phrases");
+  const played: string[] = [];
+  const audio = {
+    src: "",
+    paused: true,
+    onended: null as null | (() => void),
+    onerror: null as null | (() => void),
+    play() { played.push(audio.src); return Promise.resolve(); },
+    pause() {},
+  };
+  const known = new Set([TRY_AGAIN, countSay(1), countSay(2)].map(clipId));
+  const { deps } = testDeps({ speech: createSpeech({ audio: audio as unknown as HTMLAudioElement, base: "./", known }) });
+  const k = deps.store.addChild("Bin", "🐯").id;
+  const root = document.createElement("div");
+  renderPlay(root, deps, { name: "play", childId: k, gradeId: "lop1", subjectId: "toan", lessonId: "cong10", gameId: "dem-chon" });
+  const area = root.querySelector<HTMLElement>(".play-area")!;
+  const sum = area.dataset.key!.split("+").map(Number).reduce((a, b) => a + b);
+  [...area.querySelectorAll<HTMLButtonElement>(".choice")].find((c) => Number(c.textContent) !== sum)!.click();
+  await flush();
+  const clip = (t: string) => `./voice/${clipId(t)}.mp3`;
+  expect(played.at(-1)).toBe(clip(TRY_AGAIN));
+  audio.onended!(); // reminder finished
+  await flush();
+  expect(played.at(-1)).toBe(clip(countSay(1)));
+});

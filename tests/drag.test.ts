@@ -50,3 +50,23 @@ test("the item can be dragged by touch, and detach stops it", () => {
   item.dispatchEvent(new MouseEvent("pointerup", { bubbles: true, clientX: 50, clientY: 50 }));
   expect(drops).toEqual([]);
 });
+
+test("only the finger that started the drag moves or drops the item", () => {
+  const item = document.createElement("span");
+  const target = document.createElement("div");
+  target.getBoundingClientRect = () => box(0, 0);
+  document.body.replaceChildren(item, target);
+  const drops: (HTMLElement | null)[] = [];
+  makeDraggable(item, () => [target], (t) => (drops.push(t), true));
+  const pe = (type: string, id: number, x: number, y: number) =>
+    new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: id, isPrimary: id === 1 });
+  item.dispatchEvent(pe("pointerdown", 1, 500, 500));
+  window.dispatchEvent(pe("pointermove", 2, 50, 50)); // another finger
+  expect(item.style.transform).toBe("");
+  window.dispatchEvent(pe("pointerup", 2, 50, 50));
+  expect(drops).toEqual([]);
+  window.dispatchEvent(pe("pointermove", 1, 60, 60));
+  expect(item.style.transform).toBe("translate(-440px, -440px)");
+  window.dispatchEvent(pe("pointerup", 1, 60, 60));
+  expect(drops).toEqual([target]);
+});

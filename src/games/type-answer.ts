@@ -67,6 +67,11 @@ export const typeAnswer: Game = {
     // A child who clicked somewhere else can keep typing: keys still reach the box.
     const onWindowKey = (e: KeyboardEvent) => {
       if (e.target === input || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Keys keep their normal meaning in other fields, and Enter still presses a focused button or link
+      // (Tab to "Quay lại", then Enter); digits typed while a button has focus still go into the box.
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "Enter" && t?.closest("button, a")) return;
       if (/^\d$/.test(e.key) || e.key === "Backspace" || e.key === "Enter") {
         e.preventDefault();
         press(e.key);
