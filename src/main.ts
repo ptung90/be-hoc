@@ -8,6 +8,7 @@ import { renderMenu } from "./screens/menu";
 import { renderLesson } from "./screens/lesson";
 import { renderPlay } from "./screens/play";
 import { renderHome } from "./screens/home";
+import { renderShop } from "./screens/shop";
 import { dayKey } from "./pet/pet";
 import { el, header } from "./ui";
 
@@ -53,7 +54,7 @@ function render() {
     case "lesson": return renderLesson(root, deps, r);
     case "play": cleanup = renderPlay(root, deps, r); return;
     case "home": cleanup = renderHome(root, deps, r); return;
-    case "shop":
+    case "shop": cleanup = renderShop(root, deps, r); return;
     case "parent":
     case "join":
       root.replaceChildren(header("Sắp có", () => deps.navigate({ name: "children" })), el("main", { class: "page" }));

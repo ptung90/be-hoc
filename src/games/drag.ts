@@ -68,7 +68,7 @@ export function makeDraggable(
   item.addEventListener("click", swallowClick, { capture: true });
   return () => {
     item.removeEventListener("pointerdown", down);
-    item.removeEventListener("click", swallowClick, { capture: true });
+    // The click guard stays: a drop handler may detach (re-render) before the click that ends the drag arrives.
     end(null);
   };
 }

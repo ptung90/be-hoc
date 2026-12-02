@@ -22,8 +22,8 @@ export function noteEl(denom: Denom): HTMLElement {
       `<circle cx="24" cy="28" r="14" fill="${c.deep}" opacity=".35"/>` +
       `<circle cx="24" cy="28" r="8" fill="none" stroke="#ffffffaa" stroke-width="2"/>` +
       `<path d="M10 46 q10 -8 20 0 t20 0 t20 0 t20 0 t20 0" stroke="#ffffff55" stroke-width="2" fill="none"/>` +
-      `<text x="76" y="31" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" stroke="${c.deep}" stroke-width=".8">${value}</text>` +
-      `<text x="76" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">đồng</text>`,
+      `<text x="76" y="31" text-anchor="middle" font-size="20" font-weight="800" fill="#fff" stroke="${c.deep}" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">${value}</text>` +
+      `<text x="76" y="44" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" stroke="${c.deep}" stroke-width="2.5" paint-order="stroke">đồng</text>`,
   );
   const note = el("span", { class: "note", ariaLabel: `${value} đồng` }, svg);
   note.dataset.denom = String(denom);
