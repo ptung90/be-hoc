@@ -9,13 +9,15 @@ import { createStopwatch, formatTime } from "../learn/stopwatch";
 import type { Fact } from "../math/addition";
 import type { Route } from "../router";
 import { el, header, rightSide, type Cleanup, type Deps } from "../ui";
-import { answerSay, GAME_INTRO, NEW_RECORD, PRAISES, questionSay, ROUND_DONE, TRY_AGAIN } from "../voice/phrases";
+import { answerSay, countSay, GAME_INTRO, NEW_RECORD, PRAISES, questionSay, ROUND_DONE, TRY_AGAIN } from "../voice/phrases";
 
 type PlayRoute = Extract<Route, { name: "play" }>;
 
 const ROUND_SIZE = 10;
 /** Shortest time the praise or the revealed answer stays on screen (sound off). */
 const FEEDBACK_MS = 900;
+/** Pause between counted apples in the hint. */
+const COUNT_STEP_MS = 400;
 
 /**
  * One round of a game: picks the questions, mounts the game once per question, runs the
@@ -107,6 +109,17 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
     return outcome;
   };
 
+  /** Light the apples one by one while counting "Một. Hai. …" — stops when the question ends. */
+  const countAloud = async (fact: Fact) => {
+    const apples = [...area.querySelectorAll<HTMLElement>(".apple")];
+    apples.forEach((a) => a.classList.remove("lit"));
+    for (let i = 0; i < Math.min(fact.sum, apples.length); i++) {
+      if (left || locked || area.dataset.key !== fact.key) return;
+      apples[i].classList.add("lit");
+      await Promise.all([speech.sayAll([countSay(i + 1)]), deps.wait(COUNT_STEP_MS)]);
+    }
+  };
+
   const ask = () => {
     const item = round.current();
     if (!item) return finish();
@@ -121,7 +134,7 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
       coarse: deps.coarse(),
       speech,
       answer,
-      hintCount: () => Promise.resolve(),
+      hintCount: () => countAloud(item.fact),
     };
     unmount = game.mount(area, ctx);
     clock.start();

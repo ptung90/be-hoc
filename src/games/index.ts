@@ -1,6 +1,7 @@
 import type { GameId } from "../curriculum";
 import type { Game } from "./types";
 import { typeAnswer } from "./type-answer";
+import { countPick } from "./count-pick";
 
 const placeholder = (id: GameId, title: string, icon: string, skill: string): Game => ({
   id,
@@ -11,7 +12,7 @@ const placeholder = (id: GameId, title: string, icon: string, skill: string): Ga
 });
 
 export const GAMES: Record<GameId, Game> = {
-  "dem-chon": placeholder("dem-chon", "Đếm rồi chọn", "🖱️", "Bấm chuột"),
+  "dem-chon": countPick,
   "bo-gio": placeholder("bo-gio", "Bỏ vào giỏ", "✋", "Kéo thả"),
   "go-dap-an": typeAnswer,
 };
