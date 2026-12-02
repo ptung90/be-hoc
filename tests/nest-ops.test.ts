@@ -1,4 +1,4 @@
-import { nestOps } from "../src/sync/firestore-remote";
+import { nestOps, serverGate } from "../src/sync/firestore-remote";
 
 const inc = (n: number) => ({ inc: n });
 
@@ -25,4 +25,11 @@ test("two changes to one counter in one write are added together", () => {
       inc,
     ),
   ).toEqual({ wallet: { "1000": { inc: 0 }, "2000": { inc: -2 } } });
+});
+
+test("cached snapshots are ignored until the server has answered once", () => {
+  const pass = serverGate();
+  expect(pass(true)).toBe(false);
+  expect(pass(false)).toBe(true);
+  expect(pass(true)).toBe(true);
 });

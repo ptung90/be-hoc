@@ -38,6 +38,15 @@ export function nestOps(ops: Op[], increment: (n: number) => unknown): Tree {
   return finish(root);
 }
 
+/**
+ * Snapshot filter: before the server has answered once in this visit, a cached snapshot may hold
+ * only part of the family (or half-built documents), so it must not replace what this device has.
+ */
+export function serverGate(): (fromCache: boolean) => boolean {
+  let heard = false;
+  return (fromCache) => (heard ||= !fromCache);
+}
+
 /** Firestore behind the Remote interface. Firebase is only downloaded the first time a family is used. */
 export function firestoreRemote(config: FirebaseOptions): RemoteFactory {
   let ready: Promise<{ fs: FS; db: Firestore }> | null = null;
@@ -58,7 +67,10 @@ export function firestoreRemote(config: FirebaseOptions): RemoteFactory {
         await signIn();
       }
       return { fs, db };
-    })());
+    })().catch((e) => {
+      ready = null; // e.g. the Firebase chunk failed to load: let the next try start over
+      throw e;
+    }));
 
   return async (code) => {
     const { fs, db } = await boot();
@@ -76,16 +88,16 @@ export function firestoreRemote(config: FirebaseOptions): RemoteFactory {
       apply(childId, ops) {
         fs.setDoc(fs.doc(children, childId), nestOps(ops, fs.increment), { merge: true }).catch((e) => console.warn("sync", e));
       },
-      subscribe: (cb) =>
-        fs.onSnapshot(
+      subscribe(cb) {
+        const pass = serverGate();
+        return fs.onSnapshot(
           children,
           (snap) => {
-            // An empty first read from an empty cache says nothing about the family; wait for the server.
-            if (snap.metadata.fromCache && snap.empty) return;
-            cb(toDocs(snap));
+            if (pass(snap.metadata.fromCache)) cb(toDocs(snap));
           },
           (e) => console.warn("sync", e),
-        ),
+        );
+      },
     };
     return remote;
   };

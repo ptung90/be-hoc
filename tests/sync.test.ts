@@ -161,8 +161,10 @@ test("mergePlan takes pets from this device only when the family child has none"
   const ops = plan.uploads[0].ops;
   expect(plan.uploads[0].childId).toBe("f1");
   expect(ops).toContainEqual({ kind: "inc", path: ["pets", "p1", "growth"], by: 7 });
-  fam.pets.p9 = { ...local.pets.p1, id: "p9" };
-  expect(mergePlan([local], [fam]).uploads[0].ops.some((o) => o.path[0] === "pets")).toBe(false);
+  fam.pets.p9 = { ...local.pets.p1, id: "p9", growth: 3 };
+  const ops2 = mergePlan([local], [fam]).uploads[0].ops.filter((o) => o.path[0] === "pets");
+  // The family's pet stays, and the growth this device earned is added to it.
+  expect(ops2).toEqual([{ kind: "inc", path: ["pets", "p9", "growth"], by: 7 }]);
 });
 
 test("changes made while the family is still connecting are sent once it connects", async () => {
@@ -181,4 +183,30 @@ test("changes made while the family is still connecting are sent once it connect
   await flush();
   expect(walletTotal(a, bin)).toBe(4000);
   expect(walletTotal(b, bin)).toBe(4000);
+});
+
+test("changes waiting for the family survive a reload and are sent when it connects", async () => {
+  const backend = createMemBackend();
+  const a = createStore(new MemStorage());
+  const bin = a.addChild("Bin", "🐯").id;
+  const code = await createFamily(a, new MemStorage(), backend.factory("A"), mulberry32(1));
+  const sb = new MemStorage();
+  await joinFamily(createStore(sb), sb, backend.factory("B"), code);
+  // B boots, earns, but the family never connects before the tab closes.
+  const b1 = createStore(sb);
+  b1.awaitRemote();
+  b1.earn(bin, fewestNotes(3000));
+  // Next visit: it connects this time.
+  const b2 = createStore(sb);
+  b2.awaitRemote();
+  b2.attach(await backend.factory("B")(code));
+  await flush();
+  expect(walletTotal(a, bin)).toBe(3000);
+  expect(walletTotal(b2, bin)).toBe(3000);
+  // Sent once only.
+  const b3 = createStore(sb);
+  b3.awaitRemote();
+  b3.attach(await backend.factory("B")(code));
+  await flush();
+  expect(walletTotal(a, bin)).toBe(3000);
 });

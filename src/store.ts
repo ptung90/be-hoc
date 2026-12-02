@@ -55,6 +55,8 @@ export type Store = {
 type Data = { children: Record<string, ChildDoc>; settings: { sound?: boolean } };
 
 const KEY = "be-hoc:v2";
+/** Changes made while the family was still connecting, kept until they are handed to the remote. */
+const OUTBOX_KEY = "be-hoc:outbox";
 const OLD_KEY = "be-hoc:v1";
 const fresh = (): Data => ({ children: {}, settings: {} });
 type Obj = Record<string, unknown>;
@@ -122,8 +124,20 @@ export function createStore(storage: Storage | null): Store {
   const listeners = new Set<() => void>();
   let remote: Remote | null = null;
   let unsubscribe: (() => void) | null = null;
-  /** Changes waiting for the family to connect (see awaitRemote); null when not waiting. */
+  /** Changes waiting for the family to connect (see awaitRemote); null when not waiting. Kept in storage. */
   let unsent: { childId: string; ops: Op[] }[] | null = null;
+  const saveOutbox = () => {
+    try {
+      if (unsent?.length) storage?.setItem(OUTBOX_KEY, JSON.stringify(unsent));
+      else storage?.removeItem(OUTBOX_KEY);
+    } catch {
+      // storage blocked: the outbox lives for this visit only
+    }
+  };
+  const loadOutbox = (): { childId: string; ops: Op[] }[] => {
+    const raw = parse(storage, OUTBOX_KEY);
+    return Array.isArray(raw) ? raw.filter((u): u is { childId: string; ops: Op[] } => isObj(u) && typeof u.childId === "string" && Array.isArray(u.ops)) : [];
+  };
 
   const save = () => {
     try {
@@ -143,7 +157,10 @@ export function createStore(storage: Storage | null): Store {
     applyOps(d, ops);
     save();
     if (remote) remote.apply(childId, ops);
-    else unsent?.push({ childId, ops });
+    else if (unsent) {
+      unsent.push({ childId, ops });
+      saveOutbox();
+    }
   };
   const toChildren = (docs: ChildDoc[]): Record<string, ChildDoc> => {
     const out: Record<string, ChildDoc> = {};
@@ -255,8 +272,9 @@ export function createStore(storage: Storage | null): Store {
     attach(r) {
       unsubscribe?.();
       remote = r;
-      for (const u of unsent ?? []) r.apply(u.childId, u.ops);
+      for (const u of unsent ?? loadOutbox()) r.apply(u.childId, u.ops);
       unsent = null;
+      saveOutbox();
       unsubscribe = r.subscribe((docs) => {
         const next = toChildren(docs);
         // This device's own writes come back too; only news from elsewhere wakes the listeners.
@@ -271,7 +289,7 @@ export function createStore(storage: Storage | null): Store {
       save();
     },
     awaitRemote() {
-      if (!remote) unsent ??= [];
+      if (!remote) unsent ??= loadOutbox();
     },
   };
   return store;

@@ -1,3 +1,4 @@
+import { activePet } from "../pet/pet";
 import type { Store } from "../store";
 import { applyOps, emptyDoc, type ChildDoc, type Op } from "./ops";
 import type { RemoteFactory } from "./remote";
@@ -104,6 +105,12 @@ function mergeOps(local: ChildDoc, fam: ChildDoc): Op[] {
     }
   ops.push(...counterOps("wallet", local.wallet), ...counterOps("basket", local.basket), ...counterOps("meals", local.meals));
   if (Object.keys(fam.pets).length === 0) ops.push(...petOps(local.pets));
+  else {
+    // The family's pet stays; the growth earned on this device goes to the pet still growing.
+    const grown = Object.values(local.pets).reduce((n, p) => n + (p.growth || 0), 0);
+    const target = activePet(Object.values(fam.pets).sort((a, b) => a.born - b.born));
+    if (grown > 0 && target) ops.push({ kind: "inc", path: ["pets", target.id, "growth"], by: grown });
+  }
   return ops;
 }
 

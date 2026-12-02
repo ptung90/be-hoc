@@ -39,8 +39,28 @@ const deps: Deps = {
 // In a family: keep what is played before Firebase has loaded, then stay in sync.
 const familyCode = savedFamily(storage);
 if (deps.family.factory && familyCode) {
+  const factory = deps.family.factory;
   store.awaitRemote();
-  deps.family.factory(familyCode).then((r) => store.attach(r), (e) => console.warn("sync", e));
+  // Until it connects, changes wait in the store's outbox; try again when the network or the tab comes back.
+  let connecting = false;
+  const connect = () => {
+    if (connecting) return;
+    connecting = true;
+    factory(familyCode).then(
+      (r) => {
+        store.attach(r);
+        window.removeEventListener("online", connect);
+        document.removeEventListener("visibilitychange", connect);
+      },
+      (e) => {
+        console.warn("sync", e);
+        connecting = false;
+      },
+    );
+  };
+  window.addEventListener("online", connect);
+  document.addEventListener("visibilitychange", connect);
+  connect();
 }
 
 // Browsers only allow sound after a user gesture.
