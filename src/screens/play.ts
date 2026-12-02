@@ -8,8 +8,13 @@ import { createRound, type Outcome } from "../learn/round";
 import { createStopwatch, formatTime } from "../learn/stopwatch";
 import type { Fact } from "../math/addition";
 import type { Route } from "../router";
-import { el, header, rightSide, type Cleanup, type Deps } from "../ui";
-import { answerSay, countSay, GAME_INTRO, NEW_RECORD, PRAISES, questionSay, ROUND_DONE, TRY_AGAIN } from "../voice/phrases";
+import { noteEl } from "../money/draw";
+import { earnings, fewestNotes, formatMoney, notesList } from "../money/notes";
+import { activePet, stageOf } from "../pet/pet";
+import { el, header, rightSide, walletChip, type Cleanup, type Deps } from "../ui";
+import {
+  answerSay, countSay, EARN_NONE, earnSay, GAME_INTRO, NEW_RECORD, PRAISES, questionSay, ROUND_DONE, TRY_AGAIN,
+} from "../voice/phrases";
 
 type PlayRoute = Extract<Route, { name: "play" }>;
 
@@ -152,10 +157,20 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
     clearInterval(timer);
     paintClock();
     const ms = clock.elapsed();
-    const stars = starsFor(round.firstTryCorrect());
+    const firstTry = round.firstTryCorrect();
+    const stars = starsFor(firstTry);
     const isRecord = store.offerRecord(childId, lesson.id, game.id, ms);
     const best = store.record(childId, lesson.id, game.id)!;
     delete area.dataset.key;
+
+    // Pay for the finished round (design §5.2) and let a waiting egg hatch at home.
+    const earned = earnings(firstTry);
+    const notes = fewestNotes(earned);
+    store.earn(childId, notes);
+    root.querySelector(".wallet-chip")?.replaceWith(walletChip(deps, childId));
+    const pet = activePet(store.pets(childId));
+    if (pet && stageOf(pet) === "egg") store.markHatchPending(childId, pet.id);
+    const homeLabel = pet ? `Về nhà ${pet.name}` : "Về nhà";
     stage.replaceChildren(
       el(
         "div",
@@ -167,13 +182,20 @@ function playRound(root: HTMLElement, deps: Deps, r: PlayRoute, again: () => voi
           : el("div", { class: "result-record" }, `🏆 Kỷ lục: ${formatTime(best)}`),
         el(
           "div",
+          { class: "result-money" },
+          el("b", {}, `+${formatMoney(earned)}`),
+          el("span", { class: "result-notes" }, ...notesList(notes).map(noteEl)),
+        ),
+        el(
+          "div",
           { class: "result-actions" },
-          el("button", { class: "pill pill-big", onclick: () => deps.navigate(lessonRoute) }, "Về bài"),
-          el("button", { class: "pill pill-main pill-big", onclick: again }, "Chơi lại"),
+          el("button", { class: "pill pill-big", onclick: again }, "Chơi lại"),
+          el("button", { class: "pill pill-main pill-big", onclick: () => deps.navigate({ name: "home", childId }) }, homeLabel),
         ),
       ),
     );
-    void speech.sayAll(isRecord ? [ROUND_DONE, NEW_RECORD] : [ROUND_DONE]);
+    const k = earned / 1000;
+    void speech.sayAll([ROUND_DONE, ...(isRecord ? [NEW_RECORD] : []), k > 0 ? earnSay(k) : EARN_NONE]);
   };
 
   const cleanup = () => {

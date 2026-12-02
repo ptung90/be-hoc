@@ -2,6 +2,7 @@
 import { renderPlay } from "../src/screens/play";
 import { ADDITION_10 } from "../src/math/addition";
 import { flush, testDeps } from "./dom-helpers";
+import { total } from "../src/money/notes";
 
 const L = "toan1-cong10";
 const route = (childId: string, gameId: "go-dap-an" | "dem-chon" = "go-dap-an") =>
@@ -103,18 +104,76 @@ test("two wrong answers reveal the fact, repeat it at the end and give two stars
   expect(p.deps.store.factProgress(p.k, L, missed)).toEqual({ streak: 0, missed: true });
 });
 
-test("play again restarts and back returns to the lesson", async () => {
+test("play again restarts and the main button goes home", async () => {
   const p = start();
   for (let i = 0; i < 10; i++) {
     p.typeAnswer(p.sumOf(p.currentKey()));
     await flush();
   }
   const again = [...p.root.querySelectorAll("button")].find((b) => b.textContent === "Chơi lại")!;
-  const back = [...p.root.querySelectorAll("button")].find((b) => b.textContent === "Về bài")!;
-  back.click();
-  expect(p.routes.at(-1)).toEqual({ name: "lesson", childId: p.k, gradeId: "lop1", subjectId: "toan", lessonId: "cong10" });
+  const home = [...p.root.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Về nhà"))!;
+  expect([...p.root.querySelectorAll("button")].some((b) => b.textContent === "Về bài")).toBe(false);
+  home.click();
+  expect(p.routes.at(-1)).toEqual({ name: "home", childId: p.k });
   again.click();
   await flush();
   expect(p.root.querySelector(".result")).toBeNull();
   expect(p.area().dataset.key).toBeTruthy();
+});
+
+async function playAll(p: ReturnType<typeof start>) {
+  for (let i = 0; i < 10; i++) {
+    p.typeAnswer(p.sumOf(p.currentKey()));
+    await flush();
+  }
+}
+
+test("a finished round pays 1.000đ per first-try answer", async () => {
+  const p = start();
+  await playAll(p);
+  expect(total(p.deps.store.wallet(p.k))).toBe(10000);
+  expect(p.root.querySelector(".result-money")!.textContent).toContain("+10.000đ");
+  expect(p.root.querySelectorAll(".result-money .note")).toHaveLength(1);
+  expect(p.root.querySelector(".wallet-chip")!.textContent).toContain("10.000đ");
+});
+
+test("answers that needed a second try earn nothing", async () => {
+  const p = start();
+  p.typeAnswer(0);
+  await flush();
+  p.typeAnswer(p.sumOf(p.currentKey()));
+  await flush();
+  for (let i = 0; i < 9; i++) {
+    p.typeAnswer(p.sumOf(p.currentKey()));
+    await flush();
+  }
+  expect(total(p.deps.store.wallet(p.k))).toBe(9000);
+});
+
+test("leaving mid-round earns nothing", async () => {
+  const p = start();
+  for (let i = 0; i < 3; i++) {
+    p.typeAnswer(p.sumOf(p.currentKey()));
+    await flush();
+  }
+  p.cleanup!();
+  await flush();
+  expect(total(p.deps.store.wallet(p.k))).toBe(0);
+});
+
+test("playing again pays each finished round once", async () => {
+  const p = start();
+  await playAll(p);
+  [...p.root.querySelectorAll("button")].find((b) => b.textContent === "Chơi lại")!.click();
+  await flush();
+  await playAll(p);
+  expect(total(p.deps.store.wallet(p.k))).toBe(20000);
+});
+
+test("finishing a round readies the egg", async () => {
+  const p = start();
+  p.deps.store.addPet(p.k, "meo", "Bông", 1);
+  await playAll(p);
+  expect(p.deps.store.pets(p.k)[0].hatchPending).toBe(true);
+  expect([...p.root.querySelectorAll("button")].some((b) => b.textContent === "Về nhà Bông")).toBe(true);
 });
