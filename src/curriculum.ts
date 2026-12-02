@@ -1,4 +1,5 @@
 import { ADDITION_10, type Fact } from "./math/addition";
+import { LESSON_SAY } from "./voice/phrases";
 
 export type GameId = "dem-chon" | "bo-gio" | "go-dap-an";
 
@@ -21,7 +22,7 @@ export const CURRICULUM: Grade[] = [
             id: "toan1-cong10",
             routeId: "cong10",
             title: "Bảng cộng trong phạm vi 10",
-            say: "Bảng cộng trong phạm vi mười. Bé chọn trò chơi nhé.",
+            say: LESSON_SAY,
             facts: ADDITION_10,
             games: ["dem-chon", "bo-gio", "go-dap-an"],
           },

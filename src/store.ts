@@ -88,12 +88,12 @@ export function createStore(storage: Storage | null): Store {
     },
     factProgress: (childId, lessonId, factKey) => ({ ...(data.progress[childId]?.[lessonId]?.[factKey] ?? NEW_PROGRESS) }),
     setFactProgress(childId, lessonId, factKey, p) {
-      slot(data.progress, childId, lessonId, () => ({}))[factKey] = { streak: p.streak, missed: p.missed };
+      slot<Record<string, FactProgress>>(data.progress, childId, lessonId, () => ({}))[factKey] = { streak: p.streak, missed: p.missed };
       save();
     },
     record: (childId, lessonId, game) => data.records[childId]?.[lessonId]?.[game],
     offerRecord(childId, lessonId, game, ms) {
-      const r = slot(data.records, childId, lessonId, () => ({}));
+      const r = slot<Partial<Record<GameId, number>>>(data.records, childId, lessonId, () => ({}));
       const best = r[game];
       if (best !== undefined && best <= ms) return false;
       r[game] = ms;
